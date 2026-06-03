@@ -1,6 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-
-// For more information on enabling Web API for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+using Microsoft.EntityFrameworkCore;
+using ProyectoWeb.Models;
 
 namespace ProyectoWeb.Controllers
 {
@@ -8,36 +8,36 @@ namespace ProyectoWeb.Controllers
     [ApiController]
     public class CalificacionesController : ControllerBase
     {
-        // GET: api/<CalificacionesController>
+        private readonly ExchangeProDbContext _context;
+
+        public CalificacionesController(ExchangeProDbContext context)
+        {
+            _context = context;
+        }
+
+        // GET: api/Calificaciones
         [HttpGet]
-        public IEnumerable<string> Get()
+        public async Task<ActionResult<IEnumerable<Calificaciones>>> GetCalificaciones()
         {
-            return new string[] { "value1", "value2" };
+            return await _context.Calificaciones.ToListAsync();
         }
 
-        // GET api/<CalificacionesController>/5
-        [HttpGet("{id}")]
-        public string Get(int id)
-        {
-            return "value";
-        }
-
-        // POST api/<CalificacionesController>
+        // POST: api/Calificaciones
+        // HU-17: Permite a un usuario calificar a otro tras finalizar una transacción
         [HttpPost]
-        public void Post([FromBody] string value)
+        public async Task<ActionResult<Calificaciones>> PostCalificacion(Calificaciones calificacion)
         {
-        }
+            // Validar que la transacción exista y esté finalizada antes de calificar
+            var transaccion = await _context.Transacciones.FindAsync(calificacion.TransaccionId);
+            if (transaccion == null || transaccion.Estado != "Finalizada")
+            {
+                return BadRequest(new { mensaje = "Solo se puede calificar transacciones finalizadas." });
+            }
 
-        // PUT api/<CalificacionesController>/5
-        [HttpPut("{id}")]
-        public void Put(int id, [FromBody] string value)
-        {
-        }
+            _context.Calificaciones.Add(calificacion);
+            await _context.SaveChangesAsync();
 
-        // DELETE api/<CalificacionesController>/5
-        [HttpDelete("{id}")]
-        public void Delete(int id)
-        {
+            return CreatedAtAction(nameof(GetCalificaciones), new { id = calificacion.CalificacionId }, calificacion);
         }
     }
 }

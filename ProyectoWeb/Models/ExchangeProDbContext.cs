@@ -24,10 +24,12 @@ public partial class ExchangeProDbContext : DbContext
     public virtual DbSet<Transacciones> Transacciones { get; set; }
 
     public virtual DbSet<Usuarios> Usuarios { get; set; }
+    public virtual DbSet<Billeteras> Billeteras { get; set; }
+    public virtual DbSet<Movimientos> Movimientos { get; set; }
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
 #warning To protect potentially sensitive information in your connection string, you should move it out of source code. You can avoid scaffolding the connection string by using the Name= syntax to read it from configuration - see https://go.microsoft.com/fwlink/?linkid=2131148. For more guidance on storing connection strings, see https://go.microsoft.com/fwlink/?LinkId=723263.
-        => optionsBuilder.UseSqlServer("Server=KEVIN;Database=ExchangeProDB;Trusted_Connection=True;TrustServerCertificate=True");
+        => optionsBuilder.UseSqlServer("Server=LAPTOP-D5GESK2A;Database=ExchangeProDB;Trusted_Connection=True;TrustServerCertificate=True");
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -126,9 +128,54 @@ public partial class ExchangeProDbContext : DbContext
                 .HasMaxLength(20)
                 .HasDefaultValue("USU");
         });
+        modelBuilder.Entity<Billeteras>(entity =>
+        {
+            entity.HasKey(e => e.BilleteraId).HasName("PK_Billeteras");
+            entity.Property(e => e.Moneda).HasMaxLength(3);
+            entity.Property(e => e.SaldoDisponible).HasColumnType("decimal(18, 2)");
+            entity.Property(e => e.SaldoRetenido).HasColumnType("decimal(18, 2)");
+
+            entity.HasOne(d => d.Usuario).WithMany(p => p.Billeteras)
+                .HasForeignKey(d => d.UsuarioId)
+                .OnDelete(DeleteBehavior.ClientSetNull);
+        });
+
+        modelBuilder.Entity<Movimientos>(entity =>
+        {
+            entity.HasKey(e => e.MovimientoId).HasName("PK_Movimientos");
+            entity.Property(e => e.Moneda).HasMaxLength(3);
+            entity.Property(e => e.TipoOperacion).HasMaxLength(50);
+            entity.Property(e => e.Monto).HasColumnType("decimal(18, 2)");
+            entity.Property(e => e.FechaRegistro).HasDefaultValueSql("(getdate())").HasColumnType("datetime");
+
+            entity.HasOne(d => d.Usuario).WithMany(p => p.Movimientos)
+                .HasForeignKey(d => d.UsuarioId)
+                .OnDelete(DeleteBehavior.ClientSetNull);
+
+            entity.HasOne(d => d.Transaccion).WithMany(p => p.Movimientos)
+                .HasForeignKey(d => d.TransaccionId);
+        });
+
+        // Actualizaciones de campos nuevos en las entidades existentes
+        modelBuilder.Entity<Usuarios>(entity =>
+        {
+            entity.Property(e => e.NombreUsuario).HasMaxLength(50).IsRequired();
+        });
+
+        modelBuilder.Entity<Ofertas>(entity =>
+        {
+            entity.Property(e => e.MetodosPago).HasMaxLength(255).HasDefaultValue("Wallet interna");
+            entity.Property(e => e.MonedaRecibir).HasMaxLength(3).HasDefaultValue("USD");
+        });
+
+        modelBuilder.Entity<Transacciones>(entity =>
+        {
+            entity.Property(e => e.MetodoPagoElegido).HasMaxLength(50).HasDefaultValue("Wallet interna");
+        });
 
         OnModelCreatingPartial(modelBuilder);
     }
+
 
     partial void OnModelCreatingPartial(ModelBuilder modelBuilder);
 }

@@ -9,6 +9,8 @@ public partial class Usuarios
 
     public string NombreCompleto { get; set; } = null!;
 
+    public string NombreUsuario { get; set; } = null!; // REQUERIDO POR HU-01
+
     public string Email { get; set; } = null!;
 
     public string PasswordHash { get; set; } = null!;
@@ -28,4 +30,8 @@ public partial class Usuarios
     public virtual ICollection<Transacciones> TransaccionesComprador { get; set; } = new List<Transacciones>();
 
     public virtual ICollection<Transacciones> TransaccionesVendedor { get; set; } = new List<Transacciones>();
+
+    public virtual ICollection<Billeteras> Billeteras { get; set; } = new List<Billeteras>();
+
+    public virtual ICollection<Movimientos> Movimientos { get; set; } = new List<Movimientos>();
 }

@@ -17,6 +17,8 @@ public partial class Transacciones
 
     public string Divisa { get; set; } = null!;
 
+    public string MetodoPagoElegido { get; set; } = null!; // REQUERIDO POR HU-09
+
     public string? Estado { get; set; }
 
     public string? UrlComprobante { get; set; }
@@ -32,4 +34,6 @@ public partial class Transacciones
     public virtual Ofertas? Oferta { get; set; }
 
     public virtual Usuarios? Vendedor { get; set; }
+
+    public virtual ICollection<Movimientos> Movimientos { get; set; } = new List<Movimientos>();
 }
